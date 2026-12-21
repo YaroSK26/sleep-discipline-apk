@@ -1,48 +1,56 @@
 # Sleep Discipline
 
-An Android-only Expo development build for the Xiaomi Redmi Note 13 Pro. The schedule and wake QR code are stored on the phone. The app uses a native foreground service for the bedtime overlay and wake alarm.
+Minimalistická aplikácia pre Android, ktorá ti pomáha držať sa večierky a ráno vstať. Nastavíš si čas spánku a budíka, QR kód na vypnutie budíka a dátumy, keď chceš rozvrh vynechať.
 
-## New Year’s Eve
+## Čo aplikácia vie
 
-Every year, the sleep session whose bedtime falls on December 31 is skipped in the phone’s local time zone. Both wake alarms attached to that session are skipped, even if they fall on January 1. With a 22:00 bedtime and a 06:30 wake time, the December 31 morning alarm rings as usual, the phone stays unlocked on December 31 evening, and normal bedtime resumes at 22:00 on January 1.
+- **Večierka** zobrazí uzamykaciu obrazovku nad ostatnými aplikáciami.
+- **Budík** zvoní a vibruje. Vypneš ho naskenovaním svojho QR kódu. Môžeš si pridať aj druhý budík, najviac päť minút pred hlavným alebo po ňom.
+- **Kalendár výnimiek** umožňuje preskočiť vybrané noci vrátane ich budíkov.
+- **Núdzové odomknutie** sprístupní mobil na päť minút po ručnom prepísaní zobrazeného kódu. Dĺžku kódu si nastavíš od 50 do 100 znakov.
 
-Use **Skip dates → Add date** to skip individual nights. Select the date the bedtime starts, then return to the main screen and tap **Save**. The primary and secondary wake alarms for those nights are also skipped. Remove a date from the list and save to restore its schedule.
+Rozvrh aj QR kód sa ukladajú v telefóne.
 
-## Build for Android
+## Stiahnutie a inštalácia
 
-Install an LTS release of Node.js supported by React Native 0.88, such as Node 24.3 or newer in the Node 24 series, and JDK 17 or 21. In Android Studio’s SDK Manager, install Android SDK Platform 37.0, Build Tools 37.0.0, NDK 27.1.12297006, and CMake 3.22.1. Set `JAVA_HOME` and `ANDROID_HOME` to your JDK and Android SDK directories.
+Hotové APK je určené pre telefóny s **Androidom 8.1 alebo novším** a procesorom **ARM64**.
 
-Install the pinned project dependencies and generate the Android project:
+1. Stiahni alebo skopíruj súbor `app-release.apk` do telefónu. Po lokálnom zostavení je v priečinku `android/app/build/outputs/apk/release/`.
+2. Otvor APK v aplikácii **Súbory**. Ak si Android vypýta povolenie na inštaláciu z tohto zdroja, povoľ ho.
+3. Ťukni na **Inštalovať** a otvor **Sleep Discipline**.
+
+Ak máš telefón pripojený cez USB a zapnuté ladenie USB, môžeš APK nainštalovať aj z terminálu.
+
+```powershell
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+## Prvé nastavenie
+
+1. V aplikácii otvor **Permissions** a povoľ zobrazovanie nad inými aplikáciami, budíky a pripomienky, upozornenia a celoobrazovkové budíky, ak ich tvoja verzia Androidu ponúka.
+2. Otvor **Set up wake QR code → Generate**. Zobraz QR kód na inom zariadení alebo ho vytlač. Cez **Test scanning** povoľ prístup ku kamere a over, že ho telefón načíta.
+3. Nastav **Bedtime** a **Wake-up**, potom stlač **Save**. Rozvrh funguje aj po návrate na plochu. Ak telefón obmedzuje beh aplikácií na pozadí, povoľ ho v nastaveniach batérie pre Sleep Discipline.
+4. Ak chceš vynechať konkrétnu noc, otvor **Skip dates → Add date** a vyber dátum začiatku večierky. Vráť sa na hlavnú obrazovku a stlač **Save**. Bežný rozvrh obnovíš odstránením dátumu zo zoznamu a opätovným uložením.
+
+Na prvú skúšku nastav večierku o dve minúty a budík o desať minút. Prejdi na plochu a over, že sa zobrazí uzamykacia obrazovka, núdzový kód odomkne mobil a QR kód vypne budík.
+
+## Zostavenie APK zo zdrojového kódu
+
+Na zostavenie potrebuješ Node.js 24.3 alebo novší v rade 24, JDK 17 alebo 21 a Android SDK. V Android Studiu doinštaluj SDK Platform 37.0, Build Tools 37.0.0, NDK 27.1.12297006 a CMake 3.22.1. Nastav premenné `JAVA_HOME` a `ANDROID_HOME`.
+
+Otvor PowerShell v priečinku projektu a spusti nasledujúce príkazy.
 
 ```powershell
 npm.cmd ci
 npx.cmd expo prebuild --platform android
-```
-
-The native dependencies include `expo-dev-client`, `expo-camera`, `expo-crypto`, `expo-modules-core`, `expo-system-ui`, `expo-build-properties`, `@react-native-community/datetimepicker`, `react-native-safe-area-context`, and `react-native-svg`. The wake QR graphic uses `react-native-qrcode-svg`. Android’s AlarmManager, SharedPreferences, MediaPlayer, and vibrator provide scheduling, storage, sound, and vibration.
-
-For development, connect the phone with USB debugging enabled and run `npx.cmd expo run:android`. To build an APK that includes the JavaScript bundle and runs without Metro:
-
-```powershell
 Set-Location android
 .\gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a"
 Set-Location ..
 ```
 
-Find the APK at `android/app/build/outputs/apk/release/app-release.apk`. The generated Expo project uses the development signing key for the local release build. For repeat sideloaded updates, use the same signing key for each build. Copy the APK to the phone and open it, allowing installation from the file app when HyperOS asks. Alternatively, run `adb install -r android/app/build/outputs/apk/release/app-release.apk`.
+Výsledné APK nájdeš v `android/app/build/outputs/apk/release/app-release.apk`. Funguje samostatne aj bez Metro.
 
-An EAS preview profile is also available with `npx.cmd eas-cli build -p android --profile preview`. EAS Build requires an Expo account and uploads the build sources to EAS.
-
-## First-time setup on HyperOS
-
-1. Open **Permissions** in the app. Enable Autostart and background pop-up windows in the app’s HyperOS settings. Set Battery Saver to **No restrictions** and lock Sleep Discipline in Recent Apps if your version of HyperOS offers that option.
-2. Grant **Display over other apps**, **Alarms & reminders**, **Notifications**, and **Full-screen alarms**.
-3. Generate the wake QR code. Print a screenshot or display it on another device, then use **Test scanning** to grant camera access and confirm the code works.
-4. Set bedtime and wake time, then tap **Save**. Use a short daytime trial to check locking over another app, the emergency unlock, and QR dismissal with the screen off before relying on the alarm overnight.
-
-The bedtime overlay covers ordinary apps. Android retains control of the system UI and emergency access. Full-screen wake behavior depends on HyperOS permissions, and wake sound follows the phone’s alarm volume and Do Not Disturb settings.
-
-## Verify the schedule
+### Kontrola projektu
 
 ```powershell
 npm.cmd run typecheck

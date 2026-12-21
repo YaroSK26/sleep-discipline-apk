@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Sleep Discipline",
+    "slug": "sleep-discipline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.sleepdiscipline.app",
+      "allowBackup": false
+    },
+    "plugins": [
+      ["expo-build-properties", { "android": { "minSdkVersion": 27 } }],
+      [
+        "expo-camera",
+        {
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "./plugins/with-short-android-objects"
+    ]
+  }
+}

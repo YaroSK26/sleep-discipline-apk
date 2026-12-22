@@ -27,7 +27,7 @@ export default function App() {
       if (status === 'active') void sleep.resume().then(refresh).catch(refresh);
     });
     refresh();
-    if (AppState.currentState === 'active') void sleep.resume().then(refresh).catch(refresh);
+    void sleep.resume().then(refresh).catch(refresh);
     return () => {
       native.remove();
       app.remove();

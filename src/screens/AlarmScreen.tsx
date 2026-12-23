@@ -1,13 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
+import { EmergencyCodeScreen } from './EmergencyCodeScreen';
 import { Button, Page, Spacer, theme } from '../ui';
 import { sleep } from '../utils/storage';
 
-export function QrScanner({ onScan, onBack }: { onScan: (data: string) => Promise<boolean>; onBack: () => void }) {
+export function QrScanner({ onScan, onBack, onEmergencyCode }: {
+  onScan: (data: string) => Promise<boolean>;
+  onBack: () => void;
+  onEmergencyCode?: () => void;
+}) {
   const [permission, requestPermission] = useCameraPermissions();
   const [message, setMessage] = useState('');
-  const [torchEnabled, setTorchEnabled] = useState(false);
   const reading = useRef(false);
 
   return (
@@ -19,7 +23,7 @@ export function QrScanner({ onScan, onBack }: { onScan: (data: string) => Promis
             <CameraView
               style={StyleSheet.absoluteFill}
               facing="back"
-              enableTorch={torchEnabled}
+              enableTorch={false}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onMountError={() => setMessage('Could not open the camera.')}
               onBarcodeScanned={async ({ data }) => {
@@ -35,10 +39,6 @@ export function QrScanner({ onScan, onBack }: { onScan: (data: string) => Promis
               }}
             />
           </View>
-          <Button
-            label={torchEnabled ? 'TURN OFF LIGHT' : 'TURN ON LIGHT'}
-            onPress={() => setTorchEnabled((enabled) => !enabled)}
-          />
         </>
       ) : (
         <Button
@@ -49,6 +49,7 @@ export function QrScanner({ onScan, onBack }: { onScan: (data: string) => Promis
           }}
         />
       )}
+      {onEmergencyCode && <Button label="USE EMERGENCY CODE" onPress={onEmergencyCode} />}
       <Button label="BACK" onPress={onBack} />
       {message !== '' && <Text accessibilityLiveRegion="polite" style={theme.text}>{message}</Text>}
     </Page>
@@ -56,11 +57,26 @@ export function QrScanner({ onScan, onBack }: { onScan: (data: string) => Promis
 }
 
 export function AlarmScreen({ onDismiss }: { onDismiss: () => void }) {
-  const [scanning, setScanning] = useState(false);
-  if (scanning) {
+  const [screen, setScreen] = useState<'alarm' | 'scanner' | 'code'>('alarm');
+  const backToAlarm = () => setScreen('alarm');
+  const openCode = () => setScreen('code');
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setScreen('alarm');
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  if (screen === 'code') {
+    return <EmergencyCodeScreen forAlarm onBack={backToAlarm} onSuccess={onDismiss} />;
+  }
+  if (screen === 'scanner') {
     return (
       <QrScanner
-        onBack={() => setScanning(false)}
+        onBack={backToAlarm}
+        onEmergencyCode={openCode}
         onScan={async (data) => {
           const dismissed = await sleep.dismissAlarm(data);
           if (dismissed) onDismiss();
@@ -74,7 +90,8 @@ export function AlarmScreen({ onDismiss }: { onDismiss: () => void }) {
     <Page>
       <Text accessibilityRole="header" style={theme.title}>ALARM RINGING</Text>
       <Spacer />
-      <Button label="SCAN QR CODE" onPress={() => setScanning(true)} />
+      <Button label="SCAN QR CODE" onPress={() => setScreen('scanner')} />
+      <Button label="USE EMERGENCY CODE" onPress={openCode} />
     </Page>
   );
 }

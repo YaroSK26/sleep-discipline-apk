@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AlarmScreen } from './screens/AlarmScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
-import { LockScreen } from './screens/LockScreen';
+import { EmergencyCodeScreen } from './screens/EmergencyCodeScreen';
 import { PermissionsScreen } from './screens/PermissionsScreen';
 import { QrSetupScreen } from './screens/QrSetupScreen';
 import { Page, theme } from './ui';
@@ -40,6 +40,7 @@ export default function App() {
       setRoute('home');
       setGoodMorning(false);
     }
+    if (state.mode === 'ringing') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (restricted) return true;
       if (route === 'home') return false;
@@ -53,7 +54,7 @@ export default function App() {
   if (state.mode === 'ringing') {
     screen = <AlarmScreen onDismiss={() => { setGoodMorning(true); refresh(); }} />;
   } else if (state.mode === 'locked') {
-    screen = <LockScreen onUnlock={refresh} />;
+    screen = <EmergencyCodeScreen onSuccess={refresh} />;
   } else if (state.mode === 'paused') {
     screen = (
       <Page>

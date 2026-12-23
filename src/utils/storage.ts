@@ -18,8 +18,10 @@ interface SleepDisciplineModule {
   saveSchedule(schedule: Schedule): Promise<void>;
   saveToken(token: string): Promise<void>;
   startChallenge(): Promise<string>;
+  startAlarmChallenge(): Promise<string>;
   emergencyUnlock(typed: string): Promise<boolean>;
   dismissAlarm(scanned: string): Promise<boolean>;
+  dismissAlarmWithCode(typed: string): Promise<boolean>;
   setSecureScreen(): Promise<void>;
   openSettings(page: SettingsPage): Promise<void>;
   addListener(event: 'onStateChanged', listener: () => void): { remove(): void };

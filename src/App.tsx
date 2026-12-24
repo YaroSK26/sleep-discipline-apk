@@ -52,7 +52,13 @@ export default function App() {
 
   let screen;
   if (state.mode === 'ringing') {
-    screen = <AlarmScreen onDismiss={() => { setGoodMorning(true); refresh(); }} />;
+    screen = (
+      <AlarmScreen
+        alarmVolume={state.alarmVolume}
+        minAlarmVolume={state.minAlarmVolume}
+        onDismiss={() => { setGoodMorning(true); refresh(); }}
+      />
+    );
   } else if (state.mode === 'locked') {
     screen = <EmergencyCodeScreen onSuccess={refresh} />;
   } else if (state.mode === 'paused') {
@@ -70,7 +76,14 @@ export default function App() {
     screen = (
       <CalendarScreen
         dates={draft.skippedDates}
-        onChange={(skippedDates) => setDraft((current) => ({ ...current, skippedDates }))}
+        autoSave={Boolean(state.schedule && state.token)}
+        onChange={async (skippedDates) => {
+          if (state.schedule && state.token) {
+            await sleep.saveSkippedDates(skippedDates);
+            refresh();
+          }
+          setDraft((current) => ({ ...current, skippedDates }));
+        }}
         onBack={() => setRoute('home')}
       />
     );
@@ -79,9 +92,14 @@ export default function App() {
       <HomeScreen
         draft={draft}
         onChange={setDraft}
+        enabled={state.enabled}
         exactAlarms={state.exactAlarms}
         hasQr={Boolean(state.token)}
         goodMorning={goodMorning}
+        onToggleEnabled={async (enabled) => {
+          await sleep.setEnabled(enabled);
+          refresh();
+        }}
         onQr={() => setRoute('qr')}
         onPermissions={() => setRoute('permissions')}
         onCalendar={() => setRoute('calendar')}

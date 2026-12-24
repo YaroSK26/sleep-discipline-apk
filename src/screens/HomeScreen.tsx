@@ -8,13 +8,15 @@ import { sleep } from '../utils/storage';
 type TimeField = 'bedtime' | 'wakeTime';
 
 export function HomeScreen({
-  draft, onChange, exactAlarms, hasQr, goodMorning, onQr, onPermissions, onCalendar,
+  draft, onChange, enabled, exactAlarms, hasQr, goodMorning, onToggleEnabled, onQr, onPermissions, onCalendar,
 }: {
   draft: Schedule;
   onChange: (draft: Schedule) => void;
+  enabled: boolean;
   exactAlarms: boolean;
   hasQr: boolean;
   goodMorning: boolean;
+  onToggleEnabled: (enabled: boolean) => Promise<void>;
   onQr: () => void;
   onPermissions: () => void;
   onCalendar: () => void;
@@ -22,7 +24,20 @@ export function HomeScreen({
   const [picker, setPicker] = useState<TimeField | null>(null);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const offset = draft.secondaryOffset;
+
+  async function toggleEnabled() {
+    setToggling(true);
+    try {
+      await onToggleEnabled(!enabled);
+      setMessage(!enabled ? 'Schedule enabled.' : 'Schedule disabled.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not update schedule state.');
+    } finally {
+      setToggling(false);
+    }
+  }
 
   async function save() {
     const problem = validateSchedule(draft);
@@ -51,7 +66,15 @@ export function HomeScreen({
   return (
     <Page>
       <Text accessibilityRole="header" style={theme.title}>SLEEP DISCIPLINE</Text>
-      <Text style={theme.mono}>{goodMorning ? 'AWAKE · GOOD MORNING' : 'AWAKE'}</Text>
+      <Text style={theme.mono}>
+        {!enabled ? 'SCHEDULE OFF' : goodMorning ? 'AWAKE · GOOD MORNING' : 'AWAKE'}
+      </Text>
+      <Button
+        label={enabled ? 'DISABLE SCHEDULE' : 'ENABLE SCHEDULE'}
+        onPress={() => void toggleEnabled()}
+        disabled={toggling}
+      />
+      {!enabled && <Text style={theme.text}>Bedtime lock and wake alarms are paused until enabled.</Text>}
       <View style={theme.row}>
         <Text style={theme.text}>Bedtime</Text>
         <Button label={draft.bedtime} onPress={() => setPicker('bedtime')} />

@@ -3,18 +3,32 @@ import { Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Button, Page, theme } from '../ui';
 
-export function CalendarScreen({ dates, onChange, onBack }: {
+export function CalendarScreen({ dates, autoSave, onChange, onBack }: {
   dates: string[];
-  onChange: (dates: string[]) => void;
+  autoSave: boolean;
+  onChange: (dates: string[]) => Promise<void>;
   onBack: () => void;
 }) {
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function updateDates(next: string[], feedback: string) {
+    setSaving(true);
+    try {
+      await onChange(next);
+      setMessage(autoSave ? feedback : 'Updated. Tap Save on the main screen after setting up your QR code.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save skipped dates.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function addDate(date: Date) {
     setPicking(false);
     if (date.getMonth() === 11 && date.getDate() === 31) {
-      setMessage('December 31 is already skipped automatically.');
+      setMessage('December 31 night is already skipped automatically.');
       return;
     }
 
@@ -24,15 +38,15 @@ export function CalendarScreen({ dates, onChange, onBack }: {
       setMessage('This date is already on the list.');
       return;
     }
-    onChange([...dates, day].sort());
+    void updateDates([...dates, day].sort(), `Saved. Skipped ${day} (morning alarm & evening bedtime).`);
   }
 
   return (
     <Page>
       <Text accessibilityRole="header" style={theme.title}>SKIP DATES</Text>
-      <Text style={theme.text}>Choose the date of the bedtime to skip. Both wake alarms for that night are skipped too.</Text>
-      <Text style={theme.text}>December 31 is skipped automatically every year.</Text>
-      <Button label="ADD DATE" onPress={() => { setMessage(''); setPicking(true); }} />
+      <Text style={theme.text}>Choose a date to skip that day's morning alarm(s) and evening bedtime.</Text>
+      <Text style={theme.text}>December 31 night (and January 1 morning alarm) is skipped automatically every year.</Text>
+      <Button label="ADD DATE" disabled={saving} onPress={() => { setMessage(''); setPicking(true); }} />
       {picking && (
         <DateTimePicker
           value={new Date()}
@@ -46,10 +60,16 @@ export function CalendarScreen({ dates, onChange, onBack }: {
       {dates.map((date) => (
         <View key={date} style={theme.row}>
           <Text style={theme.mono}>{date}</Text>
-          <Button label={`REMOVE ${date}`} onPress={() => onChange(dates.filter((day) => day !== date))} />
+          <Button
+            label={`REMOVE ${date}`}
+            disabled={saving}
+            onPress={() => void updateDates(dates.filter((day) => day !== date), `Removed ${date}.`)}
+          />
         </View>
       ))}
-      <Text style={theme.text}>Tap Save on the main screen to apply your changes.</Text>
+      <Text style={theme.text}>
+        {autoSave ? 'Changes are saved automatically.' : 'Tap Save on the main screen to apply your changes.'}
+      </Text>
       <Button label="BACK" onPress={onBack} />
     </Page>
   );

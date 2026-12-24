@@ -56,10 +56,19 @@ export function QrScanner({ onScan, onBack, onEmergencyCode }: {
   );
 }
 
-export function AlarmScreen({ onDismiss }: { onDismiss: () => void }) {
+export function AlarmScreen({ alarmVolume, minAlarmVolume, onDismiss }: {
+  alarmVolume: number;
+  minAlarmVolume: number;
+  onDismiss: () => void;
+}) {
   const [screen, setScreen] = useState<'alarm' | 'scanner' | 'code'>('alarm');
+  const [volume, setVolume] = useState(alarmVolume);
   const backToAlarm = () => setScreen('alarm');
   const openCode = () => setScreen('code');
+
+  useEffect(() => {
+    setVolume(alarmVolume);
+  }, [alarmVolume]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -68,6 +77,15 @@ export function AlarmScreen({ onDismiss }: { onDismiss: () => void }) {
     });
     return () => subscription.remove();
   }, []);
+
+  async function changeVolume(direction: number) {
+    try {
+      const next = await sleep.adjustAlarmVolume(direction);
+      setVolume(next);
+    } catch {
+      // Keep current displayed volume if adjustment fails.
+    }
+  }
 
   if (screen === 'code') {
     return <EmergencyCodeScreen forAlarm onBack={backToAlarm} onSuccess={onDismiss} />;
@@ -89,6 +107,11 @@ export function AlarmScreen({ onDismiss }: { onDismiss: () => void }) {
   return (
     <Page>
       <Text accessibilityRole="header" style={theme.title}>ALARM RINGING</Text>
+      <View style={theme.row}>
+        <Button label="−" disabled={volume <= minAlarmVolume} onPress={() => void changeVolume(-1)} />
+        <Text style={theme.mono}>VOLUME {volume}%</Text>
+        <Button label="+" disabled={volume >= 100} onPress={() => void changeVolume(1)} />
+      </View>
       <Spacer />
       <Button label="SCAN QR CODE" onPress={() => setScreen('scanner')} />
       <Button label="USE EMERGENCY CODE" onPress={openCode} />

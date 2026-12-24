@@ -9,13 +9,19 @@ interface SleepState {
   schedule: Schedule | null;
   token: string | null;
   mode: Mode;
+  enabled: boolean;
   exactAlarms: boolean;
+  alarmVolume: number;
+  minAlarmVolume: number;
 }
 
 interface SleepDisciplineModule {
   getState(): SleepState;
   resume(): Promise<void>;
   saveSchedule(schedule: Schedule): Promise<void>;
+  saveSkippedDates(dates: string[]): Promise<void>;
+  setEnabled(enabled: boolean): Promise<void>;
+  adjustAlarmVolume(direction: number): Promise<number>;
   saveToken(token: string): Promise<void>;
   startChallenge(): Promise<string>;
   startAlarmChallenge(): Promise<string>;
